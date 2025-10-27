@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  ai-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.ai
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./outputs:/app/outputs
+    environment:
+      - FLASK_ENV=production
+      - UPLOAD_DIR=/app/uploads
+      - OUTPUT_DIR=/app/outputs
+
+  ui-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./outputs:/app/outputs
+    depends_on:
+      - ai-backend
+    environment:
+      - AI_BACKEND_URL=http://ai-backend:5000
+      - UPLOAD_DIR=/app/uploads
+      - OUTPUT_DIR=/app/outputs

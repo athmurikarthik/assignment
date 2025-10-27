@@ -1,0 +1,27 @@
+{
+  "image_name": "sample.jpg",
+  "detections": [
+    {
+      "class": "person",
+      "confidence": 0.85,
+      "bbox": {
+        "x1": 100.5,
+        "y1": 150.2,
+        "x2": 300.8,
+        "y2": 400.1
+      }
+    },
+    {
+      "class": "car",
+      "confidence": 0.72,
+      "bbox": {
+        "x1": 200.0,
+        "y1": 300.5,
+        "x2": 450.2,
+        "y2": 500.8
+      }
+    }
+  ],
+  "total_objects": 2,
+  "annotated_image": "annotated_sample.jpg"
+}

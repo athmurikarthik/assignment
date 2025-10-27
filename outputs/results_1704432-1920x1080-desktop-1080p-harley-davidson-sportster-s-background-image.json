@@ -1,0 +1,17 @@
+{
+  "image_name": "1704432-1920x1080-desktop-1080p-harley-davidson-sportster-s-background-image.jpg",
+  "detections": [
+    {
+      "class": "motorcycle",
+      "confidence": 0.9050413370132446,
+      "bbox": {
+        "x1": 276.62237548828125,
+        "y1": 123.82049560546875,
+        "x2": 1544.9364013671875,
+        "y2": 1004.2322387695312
+      }
+    }
+  ],
+  "total_objects": 1,
+  "annotated_image": "annotated_1704432-1920x1080-desktop-1080p-harley-davidson-sportster-s-background-image.jpg"
+}

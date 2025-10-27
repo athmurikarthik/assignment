@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Object Detection Service</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .upload-area {
+            border: 3px dashed #ddd;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            border-color: #667eea;
+            background-color: #f8f9ff;
+        }
+        
+        .upload-area.dragover {
+            border-color: #667eea;
+            background-color: #f0f4ff;
+        }
+        
+        .upload-icon {
+            font-size: 3em;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+        
+        .upload-text {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .progress {
+            display: none;
+            margin-top: 20px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background-color: #f0f0f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .results {
+            display: none;
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9ff;
+            border-radius: 15px;
+        }
+        
+        .results h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .detection-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .detection-class {
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .detection-confidence {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .download-btn {
+            background: #28a745;
+            margin-top: 15px;
+        }
+        
+        .error {
+            color: #dc3545;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .success {
+            color: #155724;
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Object Detection</h1>
+            <p>Upload an image to detect objects using AI</p>
+        </div>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Drag & drop an image here or click to browse</div>
+            <input type="file" id="fileInput" class="file-input" accept="image/*">
+            <button class="btn" onclick="document.getElementById('fileInput').click()">Choose File</button>
+        </div>
+        
+        <div class="progress" id="progress">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p style="text-align: center; margin-top: 10px; color: #666;">Processing image...</p>
+        </div>
+        
+        <div class="error" id="error"></div>
+        <div class="success" id="success"></div>
+        
+        <div class="results" id="results">
+            <h3>Detection Results</h3>
+            <div id="detectionsList"></div>
+            <button class="btn download-btn" id="downloadBtn" onclick="downloadImage()">Download Annotated Image</button>
+        </div>
+    </div>
+
+    <script>
+        // Get all DOM elements
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const progress = document.getElementById('progress');
+        const progressFill = document.getElementById('progressFill');
+        const results = document.getElementById('results');
+        const error = document.getElementById('error');
+        const success = document.getElementById('success');
+        const detectionsList = document.getElementById('detectionsList');
+        const downloadBtn = document.getElementById('downloadBtn');
+        
+        // Verify all elements exist
+        if (!uploadArea || !fileInput || !progress || !progressFill || !results || !error || !success || !detectionsList) {
+            console.error('Critical DOM elements not found');
+        }
+        
+        let currentResults = null;
+        
+        // Drag and drop functionality
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showError('Please select an image file.');
+                return;
+            }
+            
+            uploadFile(file);
+        }
+        
+        function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            showProgress();
+            hideMessages();
+            
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                return response.json().then(data => {
+                    if (!response.ok) {
+                        throw new Error(data.message || data.error || 'An error occurred');
+                    }
+                    return data;
+                });
+            })
+            .then(data => {
+                hideProgress();
+                console.log('Response data:', data);
+                
+                // Handle Flask API response format
+                if (data.success && data.results) {
+                    currentResults = data.results;
+                    showSuccess(data.message);
+                    displayResults(data.results);
+                } else if (data.status === 'success' && data.data) {
+                    // Alternative format
+                    currentResults = data.data;
+                    showSuccess(data.message);
+                    displayResults(data.data);
+                } else {
+                    showError(data.message || data.error || 'An error occurred');
+                }
+            })
+            .catch(err => {
+                hideProgress();
+                console.error('Error:', err);
+                showError('Network error: ' + err.message);
+            });
+        }
+        
+        function showProgress() {
+            if (!progress || !results || !progressFill) return;
+            progress.style.display = 'block';
+            results.style.display = 'none';
+            hideMessages();
+            
+            // Simulate progress
+            let width = 0;
+            const interval = setInterval(() => {
+                width += 10;
+                if (progressFill) progressFill.style.width = width + '%';
+                if (width >= 90) {
+                    clearInterval(interval);
+                }
+            }, 200);
+        }
+        
+        function hideProgress() {
+            if (!progress || !progressFill) return;
+            progress.style.display = 'none';
+            progressFill.style.width = '0%';
+        }
+        
+        function showError(message) {
+            console.error('Error:', message);
+            if (!error || !success) return;
+            error.textContent = message;
+            error.style.display = 'block';
+            success.style.display = 'none';
+        }
+        
+        function showSuccess(message) {
+            if (!success || !error) return;
+            success.textContent = message;
+            success.style.display = 'block';
+            error.style.display = 'none';
+        }
+        
+        function hideMessages() {
+            if (error) error.style.display = 'none';
+            if (success) success.style.display = 'none';
+        }
+        
+        function displayResults(data) {
+            if (!detectionsList || !data) return;
+            
+            detectionsList.innerHTML = '';
+            
+            if (!data.detections || data.detections.length === 0) {
+                detectionsList.innerHTML = '<p style="text-align: center; color: #666;">No objects detected</p>';
+            } else {
+                data.detections.forEach(detection => {
+                    const item = document.createElement('div');
+                    item.className = 'detection-item';
+                    item.innerHTML = `
+                        <div class="detection-class">${detection.class}</div>
+                        <div class="detection-confidence">Confidence: ${(detection.confidence * 100).toFixed(1)}%</div>
+                    `;
+                    detectionsList.appendChild(item);
+                });
+            }
+            
+            if (results) results.style.display = 'block';
+        }
+        
+        function downloadImage() {
+            if (currentResults && currentResults.annotated_image) {
+                window.open(`/download/${currentResults.annotated_image}`, '_blank');
+            }
+        }
+    </script>
+</body>
+</html>
